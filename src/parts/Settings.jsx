@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { Sheet, attempt, toast } from './ui.jsx';
 import { supabase } from '../lib/supabase.js';
-import { alive, me, members, insert, update } from '../lib/store.js';
+import { alive, me, members, update, refresh, getStore, message } from '../lib/store.js';
 import { shortDate } from '../lib/dates.js';
 
 export function Settings({ open, onClose, s }) {
@@ -16,7 +16,13 @@ export function Settings({ open, onClose, s }) {
     e.preventDefault();
     const v = email.trim().toLowerCase();
     if (!v) return;
-    const r = await attempt(() => insert('hh_invites', { email: v }), `Einladung für ${v} angelegt`);
+    // Einladungen: nur household_id und email senden – die ID vergibt die Datenbank (Spaltenrechte)
+    const r = await attempt(async () => {
+      const { error } = await supabase.from('hh_invites').insert({ household_id: getStore().hid, email: v });
+      if (error) throw new Error(message(error));
+      await refresh();
+      return true;
+    }, `Einladung für ${v} angelegt. Jetzt kann ${v} in Gspusi „Ich wurde eingeladen“ wählen.`);
     if (r) setEmail('');
   };
   const rename = () => name.trim() && name.trim() !== my.display_name && attempt(() => update('hh_members', my.id, { display_name: name.trim() }), 'Name gespeichert');

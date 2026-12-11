@@ -152,7 +152,10 @@ export async function reloadRow(t, id) {
 export function message(e) {
   const m = (e && (e.message || e.error_description)) || String(e);
   if (/Failed to fetch|NetworkError|network/i.test(m)) return 'Keine Verbindung – bitte später nochmal';
-  if (/JWT|aal|permission denied|row-level security/i.test(m)) return 'Keine Berechtigung (bitte neu anmelden)';
+  if (/JWT expired|invalid JWT|refresh token/i.test(m)) return 'Anmeldung abgelaufen – bitte neu anmelden';
+  if (/Keine gültige Einladung/i.test(m)) return 'Für diese E-Mail gibt es keine gültige Einladung. Vincent muss sie in Gspusi unter Zahnrad → Jemanden einladen eintragen.';
+  if (/permission denied|row-level security/i.test(m)) return 'Das ist nicht erlaubt (fehlende Berechtigung)';
+  if (/Zwei-Faktor|aal2/i.test(m)) return 'Bitte mit dem 6-stelligen Code anmelden';
   return m;
 }
 
