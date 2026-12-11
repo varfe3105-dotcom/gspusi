@@ -1,0 +1,39 @@
+// Beispieldaten für Screenshots in der Entwicklung (nur mit ?demo im Entwicklungsserver)
+import { startDemo } from './lib/store.js';
+import { today, addDays } from './lib/dates.js';
+
+export function run() {
+  const t = today(), H = 'h0000000-0000-4000-8000-000000000001';
+  const V = 'm-v', L = 'm-l', uid = 'u-v';
+  const ts = new Date().toISOString();
+  const base = { household_id: H, created_at: ts, updated_at: ts, deleted_at: null };
+  const task = (id, title, area, min, every, member, due, kind = 'rotate') => ({ ...base, id, title, area, duration_min: min, repeat_kind: 'flex', every_days: every, assign_kind: kind, member_id: member, next_due: addDays(t, due), paused: false, auto_plan: true, weekdays: null, every_weeks: 1 });
+  startDemo({
+    hh_households: [{ ...base, id: H, name: 'Unser Haushalt' }],
+    hh_members: [
+      { ...base, id: V, user_id: uid, display_name: 'Vincent', color: '#2F6FC4', role: 'owner', joined_at: '2026-12-01T10:00:00Z' },
+      { ...base, id: L, user_id: 'u-l', display_name: 'Lea', color: '#A85C17', role: 'member', joined_at: '2026-12-02T10:00:00Z' },
+    ],
+    hh_tasks: [
+      task('t1', 'Boden saugen und wischen', 'Böden', 30, 7, V, 0, 'fixed'),
+      task('t2', 'Kühlschrank auswischen, alte Lebensmittel prüfen', 'Küche', 20, 14, L, -2),
+      task('t3', 'Arbeitsflächen abwischen, Herd und Spüle', 'Küche', 15, 7, V, 0),
+      task('t4', 'Handtücher und Geschirrtücher wechseln', 'Textilien', 5, 7, null, 0, 'any'),
+      task('t5', 'Spiegel reinigen', 'Bad', 10, 14, V, 1),
+      task('t6', 'Spülmaschine reinigen, Salz nachfüllen', 'Küche', 15, 14, L, 2),
+      task('t7', 'Dunstabzugshaube reinigen', 'Küche', 25, 30, null, 5, 'any'),
+      task('t8', 'Fenster putzen', 'Wohnung', 60, 75, L, 20),
+      task('t9', 'Bett neu beziehen', 'Schlafzimmer', 20, 14, L, 0),
+    ],
+    hh_todos: [
+      { ...base, id: 'd1', title: 'Paket zur Post bringen', due_date: t, member_id: V, duration_min: 15, done_at: null },
+      { ...base, id: 'd2', title: 'Glühbirne im Flur tauschen', due_date: addDays(t, 3), member_id: null, duration_min: 5, done_at: null },
+    ],
+    hh_shopping: [
+      ['Bananen', '6', 'Obst & Gemüse'], ['Paprika rot', '2', 'Obst & Gemüse'], ['Vollkornbrot', '', 'Brot & Backwaren'],
+      ['Milch', '2 l', 'Kühlregal'], ['Joghurt natur', '4', 'Kühlregal'], ['Nudeln', '500 g', 'Vorrat'], ['Spülmaschinentabs', '', 'Drogerie & Haushalt'],
+    ].map(([text, qty, section], i) => ({ ...base, id: 's' + i, text, qty, section, done_at: null })).concat([{ ...base, id: 'sx', text: 'Eier', qty: '10', section: 'Kühlregal', done_at: ts, done_by: L }]),
+    hh_completions: [{ ...base, id: 'c1', task_id: 'tx', member_id: L, minutes: 10, done_at: ts }],
+    hh_invites: [],
+  }, uid);
+}

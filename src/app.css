@@ -1,0 +1,50 @@
+/* Ergänzungen der echten App zum Entwurf */
+.nav [data-new]{display:none}
+@media (min-width:900px){.nav [data-new]{display:grid}}
+.link{color:var(--acc);font-size:15px;min-height:44px;padding:0 4px;text-transform:none;letter-spacing:0}
+.link.center{display:block;margin:6px auto 0}
+.center{text-align:center}
+.grow{flex:1;text-align:left !important}
+.btn.danger{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad);box-shadow:none}
+.danger-text{color:var(--bad);justify-content:center;font-size:17px;width:100%}
+.icon-btn.flat{background:none;border:0;box-shadow:none;margin:0;color:var(--acc)}
+.flip{transform:scaleX(-1)}
+.offline{position:sticky;top:0;z-index:6;margin:8px 16px 0;padding:8px 14px;border-radius:99px;background:color-mix(in srgb,var(--warn) 16%,var(--card));color:var(--text);font-size:14px;text-align:center}
+.update{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 18px;border-radius:99px;background:var(--gl-strong);border:.5px solid var(--gl-line);box-shadow:var(--gl-sh);-webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);font-size:15px;white-space:nowrap}
+.update button{min-height:36px;padding:0 14px;border-radius:99px;background:var(--acc);color:var(--on-acc);font-weight:600;font-size:15px}
+.side-people .link{display:flex;align-items:center;gap:8px;padding:0}
+.side-people .link svg{width:20px;height:20px}
+
+/* Anmeldung */
+.auth{min-height:100dvh;display:grid;place-items:center;padding:calc(24px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));background:radial-gradient(140% 340px at 50% -60px,var(--wash),transparent 75%) no-repeat,var(--bg)}
+.auth-card{width:100%;max-width:420px;display:grid;gap:14px;text-align:center}
+.auth-card h1{font-size:30px;line-height:1.1;margin:4px 0 0;font-weight:700}
+.auth-sub{margin:0;color:var(--sec);font-size:16px}
+.auth-icon{width:72px;height:72px;border-radius:17px;margin:0 auto;box-shadow:0 8px 24px rgba(120,60,140,.18)}
+.pulse{animation:pulse 1.6s var(--ease) infinite}
+@keyframes pulse{50%{transform:scale(.94);opacity:.7}}
+.auth-form{display:grid;gap:14px;text-align:left}
+.auth-form .row{gap:10px}
+.lbl{width:86px;flex:none;color:var(--text)}
+.auth-form input,.row input:not([type=date]):not(.native-sel){flex:1;min-width:0;border:0;background:none;outline:none;font-size:17px;min-height:44px}
+.err{margin:0;color:var(--bad);font-size:15px;text-align:center}
+.steps{margin:0;padding-left:22px;text-align:left;display:grid;gap:6px;color:var(--text);font-size:16px}
+.steps .link{min-height:0;padding:0;font-size:16px;text-decoration:underline}
+.qr{margin:0 auto;background:#fff;border-radius:16px;padding:10px;width:200px;height:200px}
+.secret{font-size:14px;word-break:break-all;user-select:all}
+details.foot{text-align:left}
+details summary{cursor:pointer;color:var(--acc)}
+
+/* Kalender-Monatskopf */
+.mon-top{display:flex;align-items:center;justify-content:space-between;padding:0 2px 6px}
+.mon-top b{font-size:17px}
+.mgrid > span.out{border-top:.5px solid var(--sep)}
+.dots i{background:var(--p)}
+
+/* Korrekturen nach Screenshot-Prüfung */
+.toast{width:max-content;max-width:calc(100% - 32px)}
+.toast span{min-width:0}
+.sheet-body{overflow-x:hidden}
+.sheet-body input,.sheet-body select{max-width:100%}
+@media (max-width:600px){.plan-list .chev{display:none}}
+.sprite{position:absolute;width:0;height:0;overflow:hidden}
