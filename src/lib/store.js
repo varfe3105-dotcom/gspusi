@@ -4,10 +4,12 @@ import { useEffect, useState } from 'preact/hooks';
 import { supabase } from './supabase.js';
 import { addDays, today } from './dates.js';
 
-const TABLES = ['hh_households', 'hh_members', 'hh_tasks', 'hh_todos', 'hh_shopping', 'hh_completions', 'hh_work', 'hh_exceptions', 'hh_invites'];
+const TABLES = ['hh_households', 'hh_members', 'hh_tasks', 'hh_todos', 'hh_shopping', 'hh_completions', 'hh_work', 'hh_exceptions', 'hh_calendars', 'hh_invites'];
 // Einladungen sieht nur der owner (RLS); sie laufen nicht über Realtime
 const LIVE = TABLES.filter((t) => t !== 'hh_invites');
-const empty = () => Object.fromEntries(TABLES.map((t) => [t, []]));
+// Termine (hh_busy) können viele sein: eigenes Laden in Teilen, nicht zeilenweise über Realtime.
+// Nach jedem Abruf ändert sich die Zeile in hh_calendars, daran merken die Geräte, dass es Neues gibt.
+const empty = () => Object.fromEntries([...TABLES, 'hh_busy'].map((t) => [t, []]));
 
 let S = { status: 'idle', uid: null, hid: null, rows: empty(), error: null, online: navigator.onLine };
 const subs = new Set();
@@ -50,6 +52,31 @@ async function fetchTable(t, hid) {
   return data;
 }
 
+async function fetchBusy(hid) {
+  const out = [];
+  for (let at = 0; ; at += 1000) { // Supabase liefert höchstens 1000 Zeilen auf einmal
+    const { data, error } = await supabase.from('hh_busy').select('id,member_id,calendar_id,title,starts_at,ends_at,all_day')
+      .eq('household_id', hid).is('deleted_at', null).gte('ends_at', addDays(today(), -62)).order('id').range(at, at + 999);
+    if (error) throw error;
+    out.push(...data);
+    if (data.length < 1000) return out;
+  }
+}
+async function fetchAll(hid) {
+  const [busy, ...lists] = await Promise.all([fetchBusy(hid), ...TABLES.map((t) => fetchTable(t, hid))]);
+  return { ...Object.fromEntries(TABLES.map((t, i) => [t, lists[i]])), hh_busy: busy };
+}
+export async function reloadBusy() {
+  if (!S.hid || S.demo) return;
+  const hid = S.hid;
+  try {
+    const rows = await fetchBusy(hid);
+    if (S.hid === hid) set({ rows: { ...S.rows, hh_busy: rows } });
+  } catch { /* beim nächsten Öffnen */ }
+}
+let busyTimer;
+const reloadBusySoon = () => { clearTimeout(busyTimer); busyTimer = setTimeout(reloadBusy, 800); };
+
 export async function loadHousehold(uid) {
   set({ status: 'loading', uid, error: null });
   try {
@@ -60,8 +87,7 @@ export async function loadHousehold(uid) {
       return null;
     }
     const hid = mine.household_id;
-    const lists = await Promise.all(TABLES.map((t) => fetchTable(t, hid)));
-    set({ status: 'ready', hid, rows: Object.fromEntries(TABLES.map((t, i) => [t, lists[i]])) });
+    set({ status: 'ready', hid, rows: await fetchAll(hid) });
     listen(hid);
     return hid;
   } catch (e) {
@@ -73,8 +99,7 @@ export async function loadHousehold(uid) {
 export async function refresh() {
   if (!S.hid) return;
   try {
-    const lists = await Promise.all(TABLES.map((t) => fetchTable(t, S.hid)));
-    set({ rows: Object.fromEntries(TABLES.map((t, i) => [t, lists[i]])), error: null });
+    set({ rows: await fetchAll(S.hid), error: null });
   } catch (e) {
     set({ error: message(e) });
   }
@@ -99,6 +124,7 @@ function listen(hid) {
     channel.on('postgres_changes', { event: '*', schema: 'public', table: t, filter }, (p) => {
       if (p.eventType === 'DELETE') drop(t, p.old.id);
       else put(t, p.new);
+      if (t === 'hh_calendars') reloadBusySoon();
     });
   }
   channel.subscribe((status) => {

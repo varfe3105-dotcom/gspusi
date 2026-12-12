@@ -8,6 +8,8 @@ import { Einkauf } from './screens/Einkauf.jsx';
 import { Kalender } from './screens/Kalender.jsx';
 import { TaskSheet } from './parts/TaskSheet.jsx';
 import { WorkSheet } from './parts/WorkSheet.jsx';
+import { CalendarSheet } from './parts/CalendarSheet.jsx';
+import { syncStale } from './lib/calendars.js';
 import { Settings } from './parts/Settings.jsx';
 import { Icon, ToastHost } from './parts/ui.jsx';
 import { today } from './lib/dates.js';
@@ -60,6 +62,7 @@ function Shell({ s }) {
   const [sheet, setSheet] = useState(null); // {edit, kind, date}
   const [settings, setSettings] = useState(false);
   const [work, setWork] = useState(null); // Mitglieds-ID
+  const [calSheet, setCalSheet] = useState(false);
   const go = (k) => { setCur(k); history.replaceState(null, '', '#' + k); };
   const t = today();
   const dueCount = alive(s.rows.hh_tasks).filter((x) => !x.paused && x.next_due && x.next_due <= t).length;
@@ -69,6 +72,15 @@ function Shell({ s }) {
   // App-Symbol-Zähler (iOS 16.4+ als Home-Bildschirm-App)
   useEffect(() => { try { navigator.setAppBadge?.(dueCount); } catch { /* nicht unterstützt */ } }, [dueCount]);
 
+  // Termine aktualisieren, wenn die App geöffnet wird, und alle 5 Minuten nachsehen, solange sie offen ist
+  useEffect(() => {
+    const run = () => { if (document.visibilityState === 'visible') syncStale(); };
+    run();
+    const timer = setInterval(run, 5 * 60000);
+    document.addEventListener('visibilitychange', run);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', run); };
+  }, [s.hid, s.online]);
+
   const p = {
     s,
     go,
@@ -77,6 +89,7 @@ function Shell({ s }) {
     newItem: (kind = 'rec', date) => setSheet({ kind, date }),
     openSettings: () => setSettings(true),
     openWork: (id) => { setSettings(false); setWork(id); },
+    openCalendar: () => { setSettings(false); setCalSheet(true); },
   };
   return (
     <>
@@ -105,7 +118,8 @@ function Shell({ s }) {
       </nav>
       <button class="fab" onClick={() => p.newItem(cur === 'kalender' ? 'once' : 'rec')} aria-label="Neue Aufgabe"><Icon n="plus" /></button>
       <TaskSheet open={!!sheet} edit={sheet?.edit} kind={sheet?.kind} date={sheet?.date} onClose={() => setSheet(null)} />
-      <Settings open={settings} onClose={() => { setSettings(false); refresh(); }} s={s} openWork={p.openWork} />
+      <Settings open={settings} onClose={() => { setSettings(false); refresh(); }} s={s} openWork={p.openWork} openCalendar={p.openCalendar} />
+      <CalendarSheet open={calSheet} s={s} onClose={() => setCalSheet(false)} />
       <WorkSheet open={!!work} memberId={work} s={s} onClose={() => setWork(null)} />
       <ToastHost />
       <UpdateBanner />

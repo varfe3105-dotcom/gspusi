@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { Screen, Seg, Icon, attempt } from '../parts/ui.jsx';
-import { CheckRow, personClass, whoText, Sep } from './common.jsx';
+import { eventsOn } from '../lib/events.js';
+import { CheckRow, EventRow, personClass, whoText, Sep } from './common.jsx';
 import { alive, me, members, update, reloadRow } from '../lib/store.js';
 import { completeTask, completeTodo, doneToday } from '../lib/actions.js';
 import { today, longDate, dueText, addDays, diffDays } from '../lib/dates.js';
@@ -14,6 +15,7 @@ export function Heute({ s, active, go, openTask, openTodo, newItem, openSettings
   const fits = (row) => who === 'all' || (who === 'me' ? !row.member_id || row.member_id === my?.id : !row.member_id || row.member_id === other?.id);
   const tasks = alive(s.rows.hh_tasks).filter((x) => !x.paused && x.next_due && x.next_due <= t && fits(x)).sort((a, b) => a.next_due.localeCompare(b.next_due));
   const todos = alive(s.rows.hh_todos).filter((x) => !x.done_at && x.due_date && x.due_date <= t && fits(x));
+  const events = eventsOn(t, s.rows.hh_busy, s.rows.hh_calendars).filter((e) => who === 'all' || e.members.includes(who === 'me' ? my?.id : other?.id));
   const doneMap = doneToday(s);
   const doneTasks = alive(s.rows.hh_tasks).filter((x) => doneMap.has(x.id) && fits(x));
   const doneTodos = alive(s.rows.hh_todos).filter((x) => x.done_at && x.done_at.startsWith(t) && fits(x));
@@ -48,6 +50,10 @@ export function Heute({ s, active, go, openTask, openTodo, newItem, openSettings
         <div class="col">
           <Seg label="Wessen Aufgaben" value={who} onChange={setWho}
             options={[['me', 'Ich'], ['other', other?.display_name || 'Partner'], ['all', 'Alle']]} />
+          {events.length > 0 && <div>
+            <div class="group-h"><span>Termine</span><b>{events.length}</b></div>
+            <div class="list">{events.map((e) => <EventRow key={e.key} e={e} s={s} />)}</div>
+          </div>}
           <div>
             <div class="group-h"><span>Aufgaben</span><b>{open ? `${open} offen · ${mins} min` : ''}</b></div>
             <div class="list">

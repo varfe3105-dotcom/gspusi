@@ -60,3 +60,6 @@ details summary{cursor:pointer;color:var(--acc)}
 .work-times{flex:1;display:flex;align-items:center;justify-content:flex-end;gap:6px;color:var(--sec);font-variant-numeric:tabular-nums}
 .work-times input{min-width:0;text-align:center}
 .work-ex{display:grid;gap:10px;margin-top:12px}
+
+/* Verbundene Kalender */
+.m.bad,.link.bad{color:var(--bad)}

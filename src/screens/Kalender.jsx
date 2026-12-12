@@ -2,12 +2,13 @@
 // automatischen Planung (Etappe 4), weil erst dann Aufgaben feste Zeiten bekommen.
 import { useState } from 'preact/hooks';
 import { Screen, Icon } from '../parts/ui.jsx';
-import { personClass, whoText } from './common.jsx';
+import { personClass, whoText, EventRow } from './common.jsx';
 import { alive, memberById, members, me } from '../lib/store.js';
 import { workOn, rangeText, EX_LABEL } from '../lib/work.js';
+import { eventsOn } from '../lib/events.js';
 import { today, iso, parse, MONTHS, WD, WD_LONG, wdIndex } from '../lib/dates.js';
 
-export function Kalender({ s, active, openTask, openTodo, newItem, openWork }) {
+export function Kalender({ s, active, openTask, openTodo, newItem, openWork, openCalendar }) {
   const t = today();
   const [month, setMonth] = useState(t.slice(0, 7));
   const [sel, setSel] = useState(t);
@@ -31,6 +32,10 @@ export function Kalender({ s, active, openTask, openTodo, newItem, openWork }) {
     const d = new Date(y, m - 1 + n, 1);
     setMonth(iso(d).slice(0, 7));
   };
+  const ev = (d) => eventsOn(d, s.rows.hh_busy, s.rows.hh_calendars);
+  const byDay = new Map(cells.filter(Boolean).map((d) => [d, ev(d)]));
+  const events = byDay.get(sel) || ev(sel);
+  const noCal = !alive(s.rows.hh_calendars).some((c) => c.member_id === me(s)?.id);
   const list = on(sel);
   const people = members(s);
   const workers = (d) => people.map((m) => ({ m, w: workOn(d, m.id, s.rows.hh_work, s.rows.hh_exceptions) })).filter((x) => x.w.kind !== 'none');
@@ -52,10 +57,10 @@ export function Kalender({ s, active, openTask, openTodo, newItem, openWork }) {
             <div class="mgrid">
               {cells.map((d, i) => d ? (
                 <button key={d} aria-pressed={sel === d} class={d === t ? 'today' : ''} onClick={() => setSel(d)}
-                  aria-label={[`${parse(d).getDate()}. ${MONTHS[m - 1]}`, ...workers(d).map((x) => `${x.m.display_name} ${x.w.kind === 'work' ? 'arbeitet' : 'hat frei'}`)].join(', ')}>
+                  aria-label={[`${parse(d).getDate()}. ${MONTHS[m - 1]}`, ...workers(d).map((x) => `${x.m.display_name} ${x.w.kind === 'work' ? 'arbeitet' : 'hat frei'}`), ...(byDay.get(d).length ? [`${byDay.get(d).length} ${byDay.get(d).length === 1 ? 'Termin' : 'Termine'}`] : [])].join(', ')}>
                   <b>{parse(d).getDate()}</b>
                   <span class="wbars">{workers(d).filter((x) => x.w.kind === 'work').map((x) => <i key={x.m.id} class={personClass(x.m.id, s)} />)}</span>
-                  <span class="dots">{[...new Set(on(d).map((e) => personClass(e.x.member_id, s)))].slice(0, 3).map((c) => <i key={c} class={c} />)}</span>
+                  <span class="dots">{[...new Set([...byDay.get(d).flatMap((e) => e.members), ...on(d).map((e) => e.x.member_id)].map((id) => personClass(id, s)))].slice(0, 3).map((c) => <i key={c} class={c} />)}</span>
                 </button>
               ) : <span key={'e' + i} class="out" />)}
             </div>
@@ -74,6 +79,13 @@ export function Kalender({ s, active, openTask, openTodo, newItem, openWork }) {
               {noWork && <button class="row plain tap wide" onClick={() => openWork(me(s)?.id)}><div class="body"><div class="t">Arbeitszeiten eintragen</div><div class="m">Einmal festlegen, gilt dann jede Woche</div></div><Icon n="chev" cls="i chev" /></button>}
             </div>
           </div>}
+          {(events.length > 0 || noCal) && <div>
+            <div class="group-h"><span>Termine</span><b>{events.length || ''}</b></div>
+            <div class="list">
+              {events.map((e) => <EventRow key={e.key} e={e} s={s} />)}
+              {noCal && <button class="row plain tap wide" onClick={openCalendar}><div class="body"><div class="t">Kalender verbinden</div><div class="m">Deine Termine von Google oder Apple anzeigen</div></div><Icon n="chev" cls="i chev" /></button>}
+            </div>
+          </div>}
           <div>
             <div class="group-h"><span>{WD_LONG[wdIndex(sel)]}, {parse(sel).getDate()}. {MONTHS[parse(sel).getMonth()]}</span><b>{list.length || ''}</b></div>
             <div class="list">
@@ -85,7 +97,7 @@ export function Kalender({ s, active, openTask, openTodo, newItem, openWork }) {
                   <Icon n="chev" cls="i chev" /></div>
               ))}
             </div>
-            <div class="foot">Striche zeigen, wer arbeitet, Punkte, was fällig ist. Eure Termine kommen mit der Kalender-Anbindung dazu.</div>
+            <div class="foot">Striche zeigen, wer arbeitet, Punkte, was ansteht. Termine änderst du in deiner Kalender-App.</div>
           </div>
         </div>
       </div>

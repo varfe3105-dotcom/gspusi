@@ -2,15 +2,19 @@ import { useState } from 'preact/hooks';
 import { Sheet, Icon, attempt, toast } from './ui.jsx';
 import { supabase } from '../lib/supabase.js';
 import { alive, me, members, update, refresh, getStore, message } from '../lib/store.js';
+import { refreshCalendar, removeCalendar } from '../lib/calendars.js';
+import { agoText } from '../lib/events.js';
 import { shortDate } from '../lib/dates.js';
 import { personClass } from '../screens/common.jsx';
 
-export function Settings({ open, onClose, s, openWork }) {
+export function Settings({ open, onClose, s, openWork, openCalendar }) {
   const my = me(s);
   const isOwner = my?.role === 'owner';
   const [email, setEmail] = useState('');
   const [name, setName] = useState(my?.display_name || '');
   const invites = alive(s.rows.hh_invites || []);
+  const cals = alive(s.rows.hh_calendars);
+  const [ask, setAsk] = useState(null); // Kalender, der entfernt werden soll
   const hh = s.rows.hh_households[0];
 
   const invite = async (e) => {
@@ -56,6 +60,24 @@ export function Settings({ open, onClose, s, openWork }) {
                 <Icon n="chev" cls="i chev" /></button>
             );
           })}
+        </div>
+      </div>
+      <div>
+        <div class="group-h"><span>Kalender</span></div>
+        <div class="list">
+          {cals.map((c) => {
+            const mine = c.member_id === my?.id;
+            return (
+              <div key={c.id} class={`row plain ${personClass(c.member_id, s)}`}><i class="dot" />
+                <div class="body"><div class="t">{c.name}</div>
+                  <div class={`m${c.last_error ? ' bad' : ''}`}>{c.last_error || (c.last_sync_at ? `Aktualisiert ${agoText(c.last_sync_at)}` : 'Noch nicht geladen')}</div></div>
+                {ask === c.id ? <button class="link bad" onClick={() => { setAsk(null); attempt(() => removeCalendar(c.id), 'Kalender entfernt'); }}>Entfernen?</button> : <>
+                  <button class="icon-btn flat" aria-label={`${c.name} aktualisieren`} onClick={() => attempt(() => refreshCalendar(c.id), 'Termine sind aktuell')}><Icon n="refresh" /></button>
+                  {mine && <button class="icon-btn flat" aria-label={`${c.name} entfernen`} onClick={() => setAsk(c.id)}><Icon n="trash" /></button>}</>}
+              </div>
+            );
+          })}
+          <button class="row plain tap wide" onClick={openCalendar}><div class="body"><div class="t">Kalender verbinden</div><div class="m">Deine Termine von Google oder Apple anzeigen</div></div><Icon n="chev" cls="i chev" /></button>
         </div>
       </div>
       {isOwner && (

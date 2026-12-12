@@ -37,6 +37,17 @@ export function run() {
     hh_work: [1, 2, 3, 4, 5].map((w) => ({ ...base, id: 'w' + w, member_id: V, weekday: w, start_time: '08:00:00', end_time: w === 5 ? '14:00:00' : '16:30:00', cycle_weeks: 1, cycle_offset: 0 }))
       .concat([1, 2, 3].flatMap((w) => [0, 1].map((k) => ({ ...base, id: `l${w}${k}`, member_id: L, weekday: w + k, start_time: k ? '13:00:00' : '06:00:00', end_time: k ? '21:00:00' : '14:00:00', cycle_weeks: 2, cycle_offset: k })))),
     hh_exceptions: [{ ...base, id: 'e1', member_id: V, kind: 'away', day_from: addDays(t, 11), day_to: addDays(t, 20), note: 'Weihnachten' }],
+    hh_calendars: [
+      { ...base, id: 'k1', member_id: V, name: 'Google', last_sync_at: ts, last_error: null },
+      { ...base, id: 'k2', member_id: L, name: 'Apple', last_sync_at: null, last_error: 'Der Kalender wurde nicht gefunden. Ist der Link noch gültig?' },
+    ],
+    hh_busy: [
+      ['k1', V, 'Zahnarzt', 0, 9, 0, 10], ['k2', L, 'Yoga <b>Kurs</b>', 0, 18, 0, 19.5], ['k1', V, 'Essen bei Mama', 1, 12, 1, 14], ['k2', L, 'Essen bei Mama', 1, 12, 1, 14],
+      ['k2', L, 'Weihnachtsmarkt mit den Kolleginnen aus der Praxis', 4, 17, 4, 21], ['k1', V, 'Skifahren', 6, 0, 9, 0, true], ['k1', V, 'Nachtzug', 9, 22, 10, 7],
+    ].map(([calendar_id, member_id, title, d1, h1, d2, h2, all_day = false], i) => {
+      const at = (d, h) => { const x = new Date(`${addDays(t, d)}T00:00:00`); x.setMinutes(h * 60); return x.toISOString(); };
+      return { ...base, id: 'b' + i, calendar_id, member_id, title, starts_at: at(d1, h1), ends_at: at(d2, h2), all_day };
+    }),
     hh_invites: [],
   }, uid);
 }

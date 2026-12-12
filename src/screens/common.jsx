@@ -15,6 +15,15 @@ export function whoText(task, s) {
   if (task.assign_kind === 'rotate') return `${m.display_name} (abwechselnd)`;
   return m.display_name;
 }
+// Termin aus einem verbundenen Kalender (nur Anzeige)
+export function EventRow({ e, s }) {
+  const names = e.members.map((id) => memberById(id, s)?.display_name).filter(Boolean).join(' und ');
+  return (
+    <div class={`row plain ${e.members.length > 1 ? 'p-x' : personClass(e.members[0], s)}`}><i class="dot" />
+      <div class="body"><div class="t">{e.title}</div><div class="m">{names}</div></div>
+      <span class="time">{e.time}</span></div>
+  );
+}
 export const isMine = (row, s) => !row.member_id || row.member_id === me(s)?.id;
 
 // Zeile mit Abhak-Kreis; nach links wischen = erledigt
