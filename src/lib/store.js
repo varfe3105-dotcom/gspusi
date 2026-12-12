@@ -4,7 +4,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { supabase } from './supabase.js';
 import { addDays, today } from './dates.js';
 
-const TABLES = ['hh_households', 'hh_members', 'hh_tasks', 'hh_todos', 'hh_shopping', 'hh_completions', 'hh_invites'];
+const TABLES = ['hh_households', 'hh_members', 'hh_tasks', 'hh_todos', 'hh_shopping', 'hh_completions', 'hh_work', 'hh_exceptions', 'hh_invites'];
 // Einladungen sieht nur der owner (RLS); sie laufen nicht über Realtime
 const LIVE = TABLES.filter((t) => t !== 'hh_invites');
 const empty = () => Object.fromEntries(TABLES.map((t) => [t, []]));

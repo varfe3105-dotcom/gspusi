@@ -1,10 +1,11 @@
 import { useState } from 'preact/hooks';
-import { Sheet, attempt, toast } from './ui.jsx';
+import { Sheet, Icon, attempt, toast } from './ui.jsx';
 import { supabase } from '../lib/supabase.js';
 import { alive, me, members, update, refresh, getStore, message } from '../lib/store.js';
 import { shortDate } from '../lib/dates.js';
+import { personClass } from '../screens/common.jsx';
 
-export function Settings({ open, onClose, s }) {
+export function Settings({ open, onClose, s, openWork }) {
   const my = me(s);
   const isOwner = my?.role === 'owner';
   const [email, setEmail] = useState('');
@@ -43,6 +44,19 @@ export function Settings({ open, onClose, s }) {
         <div class="list form"><div class="row plain">
           <input class="native-sel grow" value={name} maxlength="30" aria-label="Dein Name" onInput={(e) => setName(e.currentTarget.value)} onBlur={rename} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
         </div></div>
+      </div>
+      <div>
+        <div class="group-h"><span>Arbeitszeiten</span></div>
+        <div class="list">
+          {members(s).map((m) => {
+            const n = new Set(alive(s.rows.hh_work).filter((w) => w.member_id === m.id).map((w) => w.weekday)).size;
+            return (
+              <button key={m.id} class={`row plain tap wide ${personClass(m.id, s)}`} onClick={() => openWork(m.id)}><i class="dot" />
+                <div class="body"><div class="t">{m.display_name}</div><div class="m">{n ? `${n} ${n === 1 ? 'Arbeitstag' : 'Arbeitstage'}` : 'Noch nicht eingetragen'}</div></div>
+                <Icon n="chev" cls="i chev" /></button>
+            );
+          })}
+        </div>
       </div>
       {isOwner && (
         <div>

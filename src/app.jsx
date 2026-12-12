@@ -7,6 +7,7 @@ import { Plan } from './screens/Plan.jsx';
 import { Einkauf } from './screens/Einkauf.jsx';
 import { Kalender } from './screens/Kalender.jsx';
 import { TaskSheet } from './parts/TaskSheet.jsx';
+import { WorkSheet } from './parts/WorkSheet.jsx';
 import { Settings } from './parts/Settings.jsx';
 import { Icon, ToastHost } from './parts/ui.jsx';
 import { today } from './lib/dates.js';
@@ -58,6 +59,7 @@ function Shell({ s }) {
   const [cur, setCur] = useState(start);
   const [sheet, setSheet] = useState(null); // {edit, kind, date}
   const [settings, setSettings] = useState(false);
+  const [work, setWork] = useState(null); // Mitglieds-ID
   const go = (k) => { setCur(k); history.replaceState(null, '', '#' + k); };
   const t = today();
   const dueCount = alive(s.rows.hh_tasks).filter((x) => !x.paused && x.next_due && x.next_due <= t).length;
@@ -74,6 +76,7 @@ function Shell({ s }) {
     openTodo: (row) => setSheet({ edit: { type: 'todo', row } }),
     newItem: (kind = 'rec', date) => setSheet({ kind, date }),
     openSettings: () => setSettings(true),
+    openWork: (id) => { setSettings(false); setWork(id); },
   };
   return (
     <>
@@ -102,7 +105,8 @@ function Shell({ s }) {
       </nav>
       <button class="fab" onClick={() => p.newItem(cur === 'kalender' ? 'once' : 'rec')} aria-label="Neue Aufgabe"><Icon n="plus" /></button>
       <TaskSheet open={!!sheet} edit={sheet?.edit} kind={sheet?.kind} date={sheet?.date} onClose={() => setSheet(null)} />
-      <Settings open={settings} onClose={() => { setSettings(false); refresh(); }} s={s} />
+      <Settings open={settings} onClose={() => { setSettings(false); refresh(); }} s={s} openWork={p.openWork} />
+      <WorkSheet open={!!work} memberId={work} s={s} onClose={() => setWork(null)} />
       <ToastHost />
       <UpdateBanner />
     </>

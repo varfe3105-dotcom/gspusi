@@ -2,6 +2,7 @@
 import { insert, update, reloadRow, getStore, me, alive } from './store.js';
 import { parseList, addQty, sectionFor, sameItem } from './parse.js';
 import { today } from './dates.js';
+import { toRows, diffRows } from './work.js';
 
 const now = () => new Date().toISOString();
 
@@ -107,5 +108,16 @@ export async function saveTodo(form, existing) {
   };
   return existing ? update('hh_todos', existing.id, row) : insert('hh_todos', row);
 }
+
+// ---- Arbeitszeiten ----
+export async function saveWork(memberId, form) {
+  const mine = getStore().rows.hh_work.filter((r) => r.member_id === memberId);
+  const d = diffRows(mine, toRows(form));
+  const stamp = now();
+  // erst anlegen und ändern, dann entfernen: bricht die Verbindung ab, geht nichts verloren
+  await Promise.all([...d.insert.map((r) => insert('hh_work', { member_id: memberId, ...r })), ...d.patch.map((p) => update('hh_work', p.id, p.patch))]);
+  await Promise.all(d.remove.map((id) => update('hh_work', id, { deleted_at: stamp })));
+}
+export const addException = (memberId, row) => insert('hh_exceptions', { member_id: memberId, ...row });
 
 export const softDelete = (t, id) => update(t, id, { deleted_at: now() });
