@@ -1,5 +1,6 @@
 // Beispieldaten für Screenshots in der Entwicklung (nur mit ?demo im Entwicklungsserver)
 import { startDemo } from './lib/store.js';
+import { startSportDemo } from './lib/sport.js';
 import { today, addDays } from './lib/dates.js';
 
 export function run() {
@@ -50,4 +51,39 @@ export function run() {
     }),
     hh_invites: [],
   }, uid);
+  if (!location.search.includes('lea')) sport(t);
+}
+
+// Erfundene Werte: Training und Schlaf
+function sport(t) {
+  const days = [];
+  let ctl = 24, atl = 24;
+  for (let i = 150; i >= 0; i--) {
+    const tss = i === 0 ? 0 : [0, 62, 0, 78, 35, 0, 95][(150 - i) % 7] * (i < 70 ? 1.15 : 0.85);
+    ctl += (tss - ctl) / 42;
+    atl += (tss - atl) / 7;
+    days.push([addDays(t, -i), Math.round(tss), +ctl.toFixed(1), +atl.toFixed(1)]);
+  }
+  const monday = addDays(t, -((new Date().getDay() + 6) % 7));
+  const month = (i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+  const log = {};
+  for (let i = 1; i < 14; i++) {
+    if (i === 6) continue;
+    const day = addDays(t, -i);
+    log[day] = { day, at: 1, bed: ['23:10', '22:45', '00:20'][i % 3], wake: ['06:30', '07:10'][i % 2], wakes: i % 4, awake: 5 * (i % 3), score: 68 + ((i * 7) % 25), feel: 3 + (i % 2), rhr: null, hrv: null };
+  }
+  if (location.search.includes('schlaf')) log[t] = { day: t, at: 1, bed: '01:10', wake: '06:25', wakes: 3, awake: 15, score: 54, feel: 2, rhr: null, hrv: null };
+  startSportDemo({
+    v: 1, day: t, at: Date.now() - 12 * 60000, ftp: 224, weight: 75, days, eftp: [201, 205, 204, 211, 216, 218, 224].map((w, i) => [month(6 - i), w]), rhr: [], hrv: [],
+    plan: [{ start: monday, phase: 'Aufbau 1', rides: 1, sessions: [
+      { name: 'Sweet Spot 3×12′', min: 66, hard: true, main: ['3× 12′ 197–208 W'] }, { name: 'VO2max 4×4′', min: 55, hard: true, main: ['4× 4′ 237–258 W'] },
+      { name: 'Lange Bergtour 2,5 h', min: 134, hard: false, outdoor: true, main: ['3× 10′ 184–202 W'] }] }],
+    zwift: { goal: 1100000, drops: 790000, open: [
+      { key: 'x', kind: 'xmas', title: 'Zwiftmas Tag 11: Greater London Flat', km: 11.7, from: addDays(t, -2), until: addDays(t, 9), drops: 15000 },
+      { key: 'h', kind: 'halo', title: 'Halo Series Etappe 1', km: null, from: addDays(t, -5), until: addDays(t, 1), drops: 50000 }] },
+    recent: [
+      { day: addDays(t, -1), name: 'Feierabendrunde <b>mit Sprint</b>', kind: 'Rad', min: 72, km: 34.2, tss: 78 }, { day: addDays(t, -3), name: 'Push Day', kind: 'Gym', min: 55, km: null, tss: 40 },
+      { day: addDays(t, -4), name: 'Abendlauf', kind: 'Laufen', min: 42, km: 8.3, tss: 38 }],
+    week: { count: 4, min: 265 },
+  }, log, location.search.includes('code'));
 }

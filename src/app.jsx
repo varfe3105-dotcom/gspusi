@@ -10,6 +10,9 @@ import { TaskSheet } from './parts/TaskSheet.jsx';
 import { WorkSheet } from './parts/WorkSheet.jsx';
 import { CalendarSheet } from './parts/CalendarSheet.jsx';
 import { syncStale } from './lib/calendars.js';
+import { Sport } from './screens/Sport.jsx';
+import { SleepSheet } from './parts/SleepSheet.jsx';
+import { useSport, loadSport, closeSport, forgetSport } from './lib/sport.js';
 import { Settings } from './parts/Settings.jsx';
 import { Icon, ToastHost } from './parts/ui.jsx';
 import { today } from './lib/dates.js';
@@ -29,7 +32,7 @@ export function App() {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
     const { data } = supabase.auth.onAuthStateChange((ev, sess) => {
       setSession(sess);
-      if (ev === 'SIGNED_OUT') { stop(); setAal(null); }
+      if (ev === 'SIGNED_OUT') { stop(); closeSport(); setAal(null); }
     });
     return () => data.subscription.unsubscribe();
   }, []);
@@ -53,12 +56,16 @@ const Splash = () => <main class="auth"><img src="icons/app-icon.svg" alt="Gspus
 const ErrorView = ({ text }) => (
   <main class="auth"><div class="auth-card"><h1>Hoppla</h1><p class="auth-sub">{text}</p>
     <button class="btn" onClick={() => location.reload()}>Nochmal versuchen</button>
-    <button class="link center" onClick={() => supabase.auth.signOut()}>Abmelden</button></div></main>
+    <button class="link center" onClick={async () => { await forgetSport(); supabase.auth.signOut(); }}>Abmelden</button></div></main>
 );
 
 function Shell({ s }) {
-  const start = SCREENS.find(([k]) => location.hash === '#' + k)?.[0] || 'heute';
-  const [cur, setCur] = useState(start);
+  const sport = useSport();
+  const tabs = sport.status === 'none' ? SCREENS : [...SCREENS, ['sport', 'Sport', 'sport']]; // nur für die Person mit eigenen Sportdaten
+  const [want, setCur] = useState(location.hash.slice(1));
+  const cur = tabs.some(([k]) => k === want) ? want : 'heute';
+  const [sleep, setSleep] = useState(null); // Tag
+  useEffect(() => { loadSport(s.uid); }, [s.uid]);
   const [sheet, setSheet] = useState(null); // {edit, kind, date}
   const [settings, setSettings] = useState(false);
   const [work, setWork] = useState(null); // Mitglieds-ID
@@ -90,13 +97,14 @@ function Shell({ s }) {
     openSettings: () => setSettings(true),
     openWork: (id) => { setSettings(false); setWork(id); },
     openCalendar: () => { setSettings(false); setCalSheet(true); },
+    openSleep: (day = t) => setSleep(day),
   };
   return (
     <>
       <div class="app">
         <aside class="sidebar" aria-label="Bereiche">
           <div class="brand"><img src="icons/app-icon.svg" alt="" /><b>Gspusi</b></div>
-          <nav>{SCREENS.map(([k, l, i]) => (
+          <nav>{tabs.map(([k, l, i]) => (
             <button key={k} aria-current={cur === k ? 'page' : undefined} onClick={() => go(k)}><Icon n={i} /><span>{l}</span>{badge[k] ? <span class="cnt">{badge[k]}</span> : null}</button>
           ))}</nav>
           <div class="side-people"><button class="link" onClick={() => setSettings(true)}><Icon n="gear" /> Einstellungen</button></div>
@@ -107,16 +115,19 @@ function Shell({ s }) {
           <Plan {...p} active={cur === 'plan'} />
           <Einkauf {...p} active={cur === 'einkauf'} />
           <Kalender {...p} active={cur === 'kalender'} />
+          {sport.status !== 'none' && <Sport {...p} active={cur === 'sport'} />}
         </main>
       </div>
       <nav class="tabbar" aria-label="Bereiche">
-        {SCREENS.map(([k, l, i]) => (
+        {tabs.map(([k, l, i]) => (
           <button key={k} aria-current={cur === k ? 'page' : undefined} onClick={() => go(k)}>
             <Icon n={i} /><span>{l}</span>{k === 'einkauf' && shopCount ? <span class="badge">{shopCount}</span> : null}
           </button>
         ))}
       </nav>
-      <button class="fab" onClick={() => p.newItem(cur === 'kalender' ? 'once' : 'rec')} aria-label="Neue Aufgabe"><Icon n="plus" /></button>
+      {cur !== 'sport' && <button class="fab" onClick={() => p.newItem(cur === 'kalender' ? 'once' : 'rec')} aria-label="Neue Aufgabe"><Icon n="plus" /></button>}
+      {cur === 'sport' && sport.status === 'ready' && <button class="fab" onClick={() => p.openSleep()} aria-label="Schlaf eintragen"><Icon n="moon" /></button>}
+      <SleepSheet day={sleep} onClose={() => setSleep(null)} />
       <TaskSheet open={!!sheet} edit={sheet?.edit} kind={sheet?.kind} date={sheet?.date} onClose={() => setSheet(null)} />
       <Settings open={settings} onClose={() => { setSettings(false); refresh(); }} s={s} openWork={p.openWork} openCalendar={p.openCalendar} />
       <CalendarSheet open={calSheet} s={s} onClose={() => setCalSheet(false)} />

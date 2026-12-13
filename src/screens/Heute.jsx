@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { Screen, Seg, Icon, attempt } from '../parts/ui.jsx';
 import { eventsOn } from '../lib/events.js';
+import { SportRow } from './Sport.jsx';
 import { CheckRow, EventRow, personClass, whoText, Sep } from './common.jsx';
 import { alive, me, members, update, reloadRow } from '../lib/store.js';
 import { completeTask, completeTodo, doneToday } from '../lib/actions.js';
@@ -71,6 +72,7 @@ export function Heute({ s, active, go, openTask, openTodo, newItem, openSettings
         </div>
         <div class="col">
           <div class="list">
+            <SportRow go={go} />
             <div class="row plain tap" role="button" tabindex="0" onClick={() => go('einkauf')} onKeyDown={(e) => e.key === 'Enter' && go('einkauf')}>
               <Icon n="cart" /><div class="body"><div class="t">Einkaufsliste</div><div class="m">{shopOpen ? `${shopOpen} offen` : 'Alles eingekauft'}</div></div>
               <Icon n="chev" cls="i chev" /></div>

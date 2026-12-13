@@ -3,6 +3,7 @@ import { Sheet, Icon, attempt, toast } from './ui.jsx';
 import { supabase } from '../lib/supabase.js';
 import { alive, me, members, update, refresh, getStore, message } from '../lib/store.js';
 import { refreshCalendar, removeCalendar } from '../lib/calendars.js';
+import { forgetSport } from '../lib/sport.js';
 import { agoText } from '../lib/events.js';
 import { shortDate } from '../lib/dates.js';
 import { personClass } from '../screens/common.jsx';
@@ -101,7 +102,7 @@ export function Settings({ open, onClose, s, openWork, openCalendar }) {
         </div>
       )}
       <div class="list">
-        <button class="row plain tap danger-text" onClick={async () => { await supabase.auth.signOut(); toast('Abgemeldet'); }}>Abmelden</button>
+        <button class="row plain tap danger-text" onClick={async () => { await forgetSport(); await supabase.auth.signOut(); toast('Abgemeldet'); }}>Abmelden</button>
       </div>
       <p class="note">Gspusi {__APP_VERSION__}</p>
     </Sheet>
