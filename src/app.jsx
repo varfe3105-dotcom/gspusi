@@ -10,6 +10,7 @@ import { TaskSheet } from './parts/TaskSheet.jsx';
 import { WorkSheet } from './parts/WorkSheet.jsx';
 import { CalendarSheet } from './parts/CalendarSheet.jsx';
 import { syncStale } from './lib/calendars.js';
+import { splitShopping } from './lib/lists.js';
 import { Sport } from './screens/Sport.jsx';
 import { SleepSheet } from './parts/SleepSheet.jsx';
 import { useSport, loadSport, closeSport, forgetSport } from './lib/sport.js';
@@ -73,7 +74,7 @@ function Shell({ s }) {
   const go = (k) => { setCur(k); history.replaceState(null, '', '#' + k); };
   const t = today();
   const dueCount = alive(s.rows.hh_tasks).filter((x) => !x.paused && x.next_due && x.next_due <= t).length;
-  const shopCount = alive(s.rows.hh_shopping).filter((x) => !x.done_at).length;
+  const shopCount = splitShopping(s.rows.hh_shopping).normal.filter((x) => !x.done_at).length;
   const badge = { heute: dueCount, einkauf: shopCount };
 
   // App-Symbol-Zähler (iOS 16.4+ als Home-Bildschirm-App)

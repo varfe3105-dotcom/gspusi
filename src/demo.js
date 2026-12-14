@@ -33,7 +33,10 @@ export function run() {
     hh_shopping: [
       ['Bananen', '6', 'Obst & Gemüse'], ['Paprika rot', '2', 'Obst & Gemüse'], ['Vollkornbrot', '', 'Brot & Backwaren'],
       ['Milch', '2 l', 'Kühlregal'], ['Joghurt natur', '4', 'Kühlregal'], ['Nudeln', '500 g', 'Vorrat'], ['Spülmaschinentabs', '', 'Drogerie & Haushalt'],
-    ].map(([text, qty, section], i) => ({ ...base, id: 's' + i, text, qty, section, done_at: null })).concat([{ ...base, id: 'sx', text: 'Eier', qty: '10', section: 'Kühlregal', done_at: ts, done_by: L }]),
+    ].map(([text, qty, section], i) => ({ ...base, id: 's' + i, text, qty, section, done_at: null })).concat([{ ...base, id: 'sx', text: 'Eier', qty: '10', section: 'Kühlregal', done_at: ts, done_by: L }],
+      [['Rotkohl', '1', 'Obst & Gemüse'], ['Kartoffeln', '2 kg', 'Obst & Gemüse'], ['Gans', '4 kg', 'Fleisch & Fisch'], ['Klöße', '2 Packungen', 'Vorrat'], ['Lebkuchen', '', 'Vorrat'], ['Rotwein', '2 Flaschen', 'Getränke']]
+        .map(([text, qty, section], i) => ({ ...base, id: 'x' + i, list_id: 'li1', text, qty, section, done_at: i === 4 ? ts : null, done_by: i === 4 ? L : null }))),
+    ...(location.search.includes('ohnelisten') ? {} : { hh_lists: location.search.includes('keineliste') ? [] : [{ ...base, id: 'li1', name: 'Weihnachten' }, { ...base, id: 'li2', name: 'Silvester <b>Raclette</b>' }] }),
     hh_completions: [{ ...base, id: 'c1', task_id: 'tx', member_id: L, minutes: 10, done_at: ts }],
     hh_work: [1, 2, 3, 4, 5].map((w) => ({ ...base, id: 'w' + w, member_id: V, weekday: w, start_time: '08:00:00', end_time: w === 5 ? '14:00:00' : '16:30:00', cycle_weeks: 1, cycle_offset: 0 }))
       .concat([1, 2, 3].flatMap((w) => [0, 1].map((k) => ({ ...base, id: `l${w}${k}`, member_id: L, weekday: w + k, start_time: k ? '13:00:00' : '06:00:00', end_time: k ? '21:00:00' : '14:00:00', cycle_weeks: 2, cycle_offset: k })))),

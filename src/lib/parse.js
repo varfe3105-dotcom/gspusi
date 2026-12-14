@@ -4,13 +4,13 @@
 export const SECTIONS = ['Obst & Gemüse', 'Brot & Backwaren', 'Kühlregal', 'Fleisch & Fisch', 'Tiefkühl', 'Vorrat', 'Getränke', 'Drogerie & Haushalt', 'Sonstiges'];
 
 const WORDS = [
-  ['Obst & Gemüse', /apfel|äpfel|banane|zwiebel|paprika|tomate|gurke|salat|kartoffel|karotte|möhre|knoblauch|zitrone|limette|beere|avocado|zucchini|brokkoli|spinat|kräuter|petersilie|basilikum|ingwer|pilz|champignon|lauch|sellerie|kohl|obst|gemüse|birne|traube|orange|mango|ananas|melone/i],
+  ['Obst & Gemüse', /apfel|äpfel|banane|zwiebel|paprika|tomate|gurke|salat|kartoffel|karotte|möhre|knoblauch|zitrone|limette|beere|avocado|zucchini|brokkoli|spinat|kräuter|petersilie|basilikum|ingwer|pilz|champignon|lauch|sellerie|kohl|obst|gemüse|birne|marone|traube|orange|mango|ananas|melone/i],
   ['Brot & Backwaren', /brot|brötchen|toast|baguette|wrap|tortilla|croissant|semmel|breze|brezn/i],
   ['Kühlregal', /milch|joghurt|quark|butter|käse|sahne|\beier?\b|frischkäse|feta|mozzarella|skyr|schmand|tofu|hummus|margarine/i],
-  ['Fleisch & Fisch', /hack|hähnchen|huhn|pute|rind|schwein|lachs|fisch|thunfisch|wurst|schinken|speck|garnele|salami|steak/i],
+  ['Fleisch & Fisch', /hack|hähnchen|huhn|pute|rind|schwein|lachs|fisch|thunfisch|wurst|schinken|speck|garnele|\bgans|gänse|\bente|braten|würst|salami|steak/i],
   ['Tiefkühl', /tiefkühl|tk-|pizza|eis\b|erbsen tk|pommes/i],
-  ['Vorrat', /nudel|pasta|spaghetti|reis|mehl|zucker|öl\b|olivenöl|essig|passiert|dose|bohnen|linsen|kichererbsen|kaffee|tee\b|haferflocken|müsli|brühe|gewürz|salz|pfeffer|honig|senf|ketchup|mayo|marmelade|nüsse|schokolade|chips|kekse|tomatenmark/i],
-  ['Getränke', /wasser|saft|bier|wein|cola|limo|sprudel|schorle/i],
+  ['Vorrat', /nudel|pasta|spaghetti|reis|mehl|zucker|öl\b|olivenöl|essig|passiert|dose|bohnen|linsen|kichererbsen|kaffee|tee\b|haferflocken|müsli|brühe|gewürz|salz|pfeffer|honig|senf|ketchup|mayo|marmelade|nüsse|schokolade|chips|kekse|spekulatius|stollen|lebkuchen|plätzchen|marzipan|mandel|backpulver|vanille|zimt|kloß|klöße|knödel|tomatenmark/i],
+  ['Getränke', /wasser|saft|bier|wein|cola|limo|sprudel|schorle|sekt\b|glühwein/i],
   ['Drogerie & Haushalt', /tabs|spülmittel|waschmittel|papier|zahnpasta|zahnbürste|shampoo|duschgel|seife|müllbeutel|schwamm|reiniger|deo|windel|taschentücher|alufolie|frischhalte/i],
 ];
 

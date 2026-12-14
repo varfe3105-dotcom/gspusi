@@ -41,26 +41,30 @@ export function doneToday(s = getStore()) {
 }
 
 // ---- Einkaufsliste ----
-export async function addShopping(text) {
+// listId leer = normaler Einkauf. Die Spalte list_id wird nur mitgeschickt, wenn es um eine eigene Liste geht.
+const inList = (listId) => (x) => (x.list_id || null) === (listId || null);
+const target = (listId) => (listId ? { list_id: listId } : {});
+
+export async function addShopping(text, listId) {
   const [it] = parseList(text);
   if (!it) return null;
-  const open = alive(getStore().rows.hh_shopping).filter((x) => !x.done_at);
+  const open = alive(getStore().rows.hh_shopping).filter((x) => !x.done_at && inList(listId)(x));
   const ex = open.find((x) => sameItem(x.text, it.text));
   if (ex) {
     if (it.qty) await update('hh_shopping', ex.id, { qty: addQty(ex.qty || '', it.qty) });
     return { merged: true, item: ex };
   }
-  return { merged: false, item: await insert('hh_shopping', { text: it.text, qty: it.qty || null, section: it.section }) };
+  return { merged: false, item: await insert('hh_shopping', { text: it.text, qty: it.qty || null, section: it.section, ...target(listId) }) };
 }
 
-export async function addShoppingList(items) {
+export async function addShoppingList(items, listId) {
   const s = getStore();
   for (const it of items) {
     const ex = it.existingId && s.rows.hh_shopping.find((x) => x.id === it.existingId);
     if (ex) {
       if (it.qty) await update('hh_shopping', ex.id, { qty: addQty(ex.qty || '', it.qty) });
     } else {
-      await insert('hh_shopping', { text: it.text, qty: it.qty || null, section: it.section || sectionFor(it.text) });
+      await insert('hh_shopping', { text: it.text, qty: it.qty || null, section: it.section || sectionFor(it.text), ...target(listId) });
     }
   }
 }
@@ -70,11 +74,21 @@ export function toggleShopping(item) {
   return item.done_at ? update('hh_shopping', item.id, { done_at: null, done_by: null }) : update('hh_shopping', item.id, { done_at: now(), done_by: m.id });
 }
 
-export async function clearDoneShopping() {
-  const done = alive(getStore().rows.hh_shopping).filter((x) => x.done_at);
+export async function clearDoneShopping(listId) {
+  const done = alive(getStore().rows.hh_shopping).filter((x) => x.done_at && inList(listId)(x));
   const stamp = now();
   await Promise.all(done.map((x) => update('hh_shopping', x.id, { deleted_at: stamp })));
   return async () => Promise.all(done.map((x) => update('hh_shopping', x.id, { deleted_at: null })));
+}
+
+export function saveList(name, existing) {
+  const row = { name: name.trim().slice(0, 40) };
+  return existing ? update('hh_lists', existing.id, row) : insert('hh_lists', row);
+}
+// Nur die Liste wird ausgeblendet, die Artikel bleiben daran hängen: So geht „Rückgängig“ ohne Verlust.
+export async function removeList(list) {
+  await update('hh_lists', list.id, { deleted_at: now() });
+  return () => update('hh_lists', list.id, { deleted_at: null });
 }
 
 // ---- Aufgaben und To-dos speichern (aus dem Sheet) ----

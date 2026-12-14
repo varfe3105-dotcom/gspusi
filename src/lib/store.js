@@ -4,14 +4,14 @@ import { useEffect, useState } from 'preact/hooks';
 import { supabase } from './supabase.js';
 import { addDays, today } from './dates.js';
 
-const TABLES = ['hh_households', 'hh_members', 'hh_tasks', 'hh_todos', 'hh_shopping', 'hh_completions', 'hh_work', 'hh_exceptions', 'hh_calendars', 'hh_invites'];
+const TABLES = ['hh_households', 'hh_members', 'hh_tasks', 'hh_todos', 'hh_shopping', 'hh_lists', 'hh_completions', 'hh_work', 'hh_exceptions', 'hh_calendars', 'hh_invites'];
 // Einladungen sieht nur der owner (RLS); sie laufen nicht über Realtime
-const LIVE = TABLES.filter((t) => t !== 'hh_invites');
+const live = () => TABLES.filter((t) => t !== 'hh_invites' && (t !== 'hh_lists' || S.hasLists));
 // Termine (hh_busy) können viele sein: eigenes Laden in Teilen, nicht zeilenweise über Realtime.
 // Nach jedem Abruf ändert sich die Zeile in hh_calendars, daran merken die Geräte, dass es Neues gibt.
 const empty = () => Object.fromEntries([...TABLES, 'hh_busy'].map((t) => [t, []]));
 
-let S = { status: 'idle', uid: null, hid: null, rows: empty(), error: null, online: navigator.onLine };
+let S = { status: 'idle', uid: null, hid: null, rows: empty(), hasLists: false, error: null, online: navigator.onLine };
 const subs = new Set();
 let channel = null;
 
@@ -48,6 +48,8 @@ async function fetchTable(t, hid) {
   q = t === 'hh_households' ? q.eq('id', hid) : q.eq('household_id', hid);
   if (t === 'hh_completions') q = q.gte('done_at', addDays(today(), -120));
   const { data, error } = await q.limit(5000);
+  // Eigene Listen gibt es erst nach Migration 03: bis dahin läuft die App ohne sie
+  if (error && t === 'hh_lists' && (error.code === 'PGRST205' || error.code === '42P01')) return null;
   if (error) throw error;
   return data;
 }
@@ -64,7 +66,7 @@ async function fetchBusy(hid) {
 }
 async function fetchAll(hid) {
   const [busy, ...lists] = await Promise.all([fetchBusy(hid), ...TABLES.map((t) => fetchTable(t, hid))]);
-  return { ...Object.fromEntries(TABLES.map((t, i) => [t, lists[i]])), hh_busy: busy };
+  return { hasLists: !!lists[TABLES.indexOf('hh_lists')], rows: { ...Object.fromEntries(TABLES.map((t, i) => [t, lists[i] || []])), hh_busy: busy } };
 }
 export async function reloadBusy() {
   if (!S.hid || S.demo) return;
@@ -87,7 +89,7 @@ export async function loadHousehold(uid) {
       return null;
     }
     const hid = mine.household_id;
-    set({ status: 'ready', hid, rows: await fetchAll(hid) });
+    set({ status: 'ready', hid, ...await fetchAll(hid) });
     listen(hid);
     return hid;
   } catch (e) {
@@ -99,7 +101,9 @@ export async function loadHousehold(uid) {
 export async function refresh() {
   if (!S.hid) return;
   try {
-    set({ rows: await fetchAll(S.hid), error: null });
+    const had = S.hasLists;
+    set({ ...await fetchAll(S.hid), error: null });
+    if (S.hasLists !== had) listen(S.hid);
   } catch (e) {
     set({ error: message(e) });
   }
@@ -119,7 +123,7 @@ function drop(t, id) {
 function listen(hid) {
   if (channel) supabase.removeChannel(channel);
   channel = supabase.channel('hh-' + hid);
-  for (const t of LIVE) {
+  for (const t of live()) {
     const filter = t === 'hh_households' ? `id=eq.${hid}` : `household_id=eq.${hid}`;
     channel.on('postgres_changes', { event: '*', schema: 'public', table: t, filter }, (p) => {
       if (p.eventType === 'DELETE') drop(t, p.old.id);
@@ -188,7 +192,7 @@ export function message(e) {
 // ---- Nur für die Entwicklung: Beispieldaten ohne Server (wird in der veröffentlichten App nie aktiviert) ----
 export function startDemo(rows, uid) {
   if (!import.meta.env.DEV) return;
-  set({ status: 'ready', demo: true, uid, hid: rows.hh_households[0].id, rows: { ...empty(), ...rows } });
+  set({ status: 'ready', demo: true, uid, hasLists: !!rows.hh_lists, hid: rows.hh_households[0].id, rows: { ...empty(), ...rows } });
 }
 function demoWrite(t, row) {
   const r = { ...row, updated_at: new Date().toISOString() };

@@ -29,7 +29,7 @@ function serviceWorker() {
       const version = new Date().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14);
       const shell = ['./', 'index.html', 'manifest.webmanifest', 'icons/app-icon.svg', 'icons/apple-touch-icon.png', 'icons/icon-192.png', ...files.filter((f) => f !== 'index.html')];
       this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version }) });
-      this.emitFile({ type: 'asset', fileName: 'sw.js', source: SW.replace('__VERSION__', version).replace('__FILES__', JSON.stringify(shell)) });
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source: SW.replaceAll('__VERSION__', version).replace('__FILES__', JSON.stringify(shell)) });
     },
   };
 }

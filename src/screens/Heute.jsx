@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { Screen, Seg, Icon, attempt } from '../parts/ui.jsx';
 import { eventsOn } from '../lib/events.js';
+import { splitShopping } from '../lib/lists.js';
 import { SportRow } from './Sport.jsx';
 import { CheckRow, EventRow, personClass, whoText, Sep } from './common.jsx';
 import { alive, me, members, update, reloadRow } from '../lib/store.js';
@@ -23,7 +24,9 @@ export function Heute({ s, active, go, openTask, openTodo, newItem, openSettings
   const mins = tasks.reduce((n, x) => n + x.duration_min, 0) + todos.reduce((n, x) => n + (x.duration_min || 0), 0);
   const open = tasks.length + todos.length;
   const tomorrow = alive(s.rows.hh_tasks).filter((x) => !x.paused && x.next_due === addDays(t, 1) && fits(x)).length;
-  const shopOpen = alive(s.rows.hh_shopping).filter((x) => !x.done_at).length;
+  const { normal, lists } = splitShopping(s.rows.hh_shopping, s.rows.hh_lists);
+  const shopOpen = normal.filter((x) => !x.done_at).length;
+  const extra = lists.filter((l) => l.open).map((l) => `${l.list.name}: ${l.open}`);
   const week = alive(s.rows.hh_tasks).filter((x) => !x.paused && x.next_due && x.next_due > t && diffDays(x.next_due, t) <= 6 && fits(x)).sort((a, b) => a.next_due.localeCompare(b.next_due));
 
   const taskRow = (x, done) => (
@@ -74,7 +77,7 @@ export function Heute({ s, active, go, openTask, openTodo, newItem, openSettings
           <div class="list">
             <SportRow go={go} />
             <div class="row plain tap" role="button" tabindex="0" onClick={() => go('einkauf')} onKeyDown={(e) => e.key === 'Enter' && go('einkauf')}>
-              <Icon n="cart" /><div class="body"><div class="t">Einkaufsliste</div><div class="m">{shopOpen ? `${shopOpen} offen` : 'Alles eingekauft'}</div></div>
+              <Icon n="cart" /><div class="body"><div class="t">Einkaufsliste</div><div class="m">{[shopOpen ? `${shopOpen} offen` : 'Alles eingekauft', ...extra].join(' · ')}</div></div>
               <Icon n="chev" cls="i chev" /></div>
           </div>
           {week.length > 0 && (

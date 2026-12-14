@@ -121,3 +121,14 @@ details summary{cursor:pointer;color:var(--acc)}
 @media (max-width:899px){#s-sport .content{grid-template-columns:minmax(0,1fr)}}
 .lc-plot{overflow:hidden}
 .sp-goal span{background:var(--card);padding:0 0 0 6px;bottom:2px}
+
+/* Eigene Einkaufslisten */
+.own-lists{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.own .chev{transition:transform .25s var(--spring)}
+.own .chev.open{transform:rotate(90deg)}
+.own-in{border-top:.5px solid var(--sep);padding-bottom:4px}
+.add-line.in{margin:10px 12px 2px;background:var(--fill);box-shadow:none;min-height:46px;padding:2px 4px 2px 16px}
+.add-line.in input{min-width:0}
+.sub-h{padding:14px 16px 0;font-size:13px;color:var(--sec)}
+.own-acts{display:flex;justify-content:space-between;padding:4px 12px 0;margin-top:8px;border-top:.5px solid var(--sep)}
+@media (prefers-reduced-motion:reduce){.own .chev{transition:none}}
