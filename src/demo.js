@@ -84,9 +84,18 @@ function sport(t) {
     zwift: { goal: 1100000, drops: 790000, open: [
       { key: 'x', kind: 'xmas', title: 'Zwiftmas Tag 11: Greater London Flat', km: 11.7, from: addDays(t, -2), until: addDays(t, 9), drops: 15000 },
       { key: 'h', kind: 'halo', title: 'Halo Series Etappe 1', km: null, from: addDays(t, -5), until: addDays(t, 1), drops: 50000 }] },
+    zones: { w: [['Erholung', 123], ['Grundlage', 168], ['Tempo', 195], ['Sweet Spot', 211], ['Schwelle', 235], ['VO2max', 269], ['Anaerob', null]],
+      h: [['Z1 Regeneration', 110], ['Z2 Grundlage', 128], ['Z3 Aerob/Tempo', 146], ['Z4 Schwelle', 165], ['Z5 Maximal', null]] },
     recent: [
-      { day: addDays(t, -1), name: 'Feierabendrunde <b>mit Sprint</b>', kind: 'Rad', min: 72, km: 34.2, tss: 78 }, { day: addDays(t, -3), name: 'Push Day', kind: 'Gym', min: 55, km: null, tss: 40 },
-      { day: addDays(t, -4), name: 'Abendlauf', kind: 'Laufen', min: 42, km: 8.3, tss: 38 }],
+      { day: addDays(t, -1), name: 'Feierabendrunde <b>mit Sprint</b>', kind: 'Rad', min: 72, km: 34.2, tss: 78, more: {
+        nums: [['Fahrzeit', '1:12:08'], ['Strecke', '34,21 km'], ['Ø Geschwindigkeit', '28,5 km/h'], ['Höhenmeter', '412'], ['Ø Watt', '158 W'], ['Gewichtete Watt ≈', '181 W'], ['Intensität', '81 %'], ['Ø Puls', '142'], ['Höchster Puls', '176'], ['Trittfrequenz', '84'], ['Arbeit', '684 kJ'], ['Belastung ≈', '78']],
+        w: [610, 1700, 720, 480, 520, 190, 35], h: [200, 900, 1900, 1100, 220],
+        best: [['5 Sekunden', '612 W · 8,16 W/kg'], ['1 Minute', '355 W · 4,73 W/kg'], ['5 Minuten', '268 W · 3,57 W/kg'], ['20 Minuten', '221 W · 2,95 W/kg']],
+        climbs: [[3.95, 237, 6, 876, 220], [1.2, 64, 5.3, 305, 241]] } },
+      { day: addDays(t, -3), name: 'Push Day', kind: 'Gym', min: 55, km: null, tss: 40, more: { nums: [['Dauer', '55:00'], ['Ø Puls', '118'], ['Höchster Puls', '159'], ['Belastung ≈', '40']], h: [1300, 1100, 700, 200, 0] } },
+      { day: addDays(t, -4), name: 'Abendlauf', kind: 'Laufen', min: 42, km: 8.3, tss: 38, more: { nums: [['Laufzeit', '42:10'], ['Strecke', '8,30 km'], ['Ø Tempo', '5:05 /km'], ['Ø Puls', '154'], ['Schrittfrequenz', '168'], ['Belastung ≈', '38']], h: [0, 60, 500, 1800, 170], best: [['1 km', '4:50'], ['5 km', '25:11']] } },
+      { day: addDays(t, -6), name: 'Alter Stand ohne Einzelheiten', kind: 'Fußball', min: 90, km: null, tss: 81 },
+      { day: addDays(t, -8), name: 'Pull Day', kind: 'Gym', min: 50, km: null, tss: 36 }],
     week: { count: 4, min: 265 },
   }, log, location.search.includes('code'));
 }

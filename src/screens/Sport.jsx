@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Screen, Seg, Icon } from '../parts/ui.jsx';
 import { LineChart } from '../parts/LineChart.jsx';
+import { RideSheet } from '../parts/RideSheet.jsx';
 import { useSport, loadSport, unlock } from '../lib/sport.js';
 import { prettyCode } from '../lib/secret.js';
 import Recovery from '../lib/recovery.js';
@@ -65,11 +66,13 @@ const Ring = ({ score, level }) => (
 const Group = ({ title, right, children }) => (
   <div><div class="group-h"><span>{title}</span>{right && <b>{right}</b>}</div><div class="list">{children}</div></div>
 );
-const Line = ({ t, m, right, done }) => (
-  <div class={`row plain${done ? ' done' : ''}`}><div class="body"><div class="t">{t}</div>{m && <div class="m">{m}</div>}</div>{right}</div>
-);
+function Line({ t, m, right, done, onClick }) {
+  const inner = <><div class="body"><div class="t">{t}</div>{m && <div class="m">{m}</div>}</div>{right}</>;
+  return onClick ? <button class="row plain tap wide" onClick={onClick}>{inner}<Icon n="chev" cls="i chev" /></button> : <div class={`row plain${done ? ' done' : ''}`}>{inner}</div>;
+}
 
 function Overview({ p, day, openSleep }) {
+  const [ride, setRide] = useState(null), [all, setAll] = useState(false);
   const snap = p.snap, t = Recovery.today(snap, p.log, day), e = t.entry;
   const age = snap?.at ? (Date.now() - snap.at) / 3600000 : null;
   const ago = snap?.at ? agoText(new Date(snap.at).toISOString()) : '';
@@ -111,10 +114,11 @@ function Overview({ p, day, openSleep }) {
         )}
         {snap?.recent?.length > 0 && (
           <Group title="Zuletzt" right={snap.week && `Diese Woche ${hours(snap.week.min)}`}>
-            {snap.recent.slice(0, 4).map((a, i) => (
-              <Line key={i} t={a.name} m={`${a.kind} · ${a.min} min${a.km ? ` · ${String(a.km).replace('.', ',')} km` : ''}`}
+            {snap.recent.slice(0, all ? 12 : 4).map((a, i) => (
+              <Line key={i} t={a.name} m={`${a.kind} · ${a.min} min${a.km ? ` · ${String(a.km).replace('.', ',')} km` : ''}`} onClick={a.more && (() => setRide(a))}
                 right={<span class="time">{a.day === day ? 'heute' : a.day === addDays(day, -1) ? 'gestern' : shortDate(a.day)}</span>} />
             ))}
+            {snap.recent.length > 4 && <button class="row plain tap wide" onClick={() => setAll(!all)}><div class="body"><div class="t rd-more">{all ? 'Weniger anzeigen' : 'Mehr anzeigen'}</div></div></button>}
           </Group>
         )}
         <p class={`note${age > 36 ? ' sp-old' : ''}`}>
@@ -124,6 +128,7 @@ function Overview({ p, day, openSleep }) {
         </p>
         {p.error && <p class="note sp-old" role="status">{p.error}</p>}
       </div>
+      <RideSheet ride={ride} zones={snap?.zones} onClose={() => setRide(null)} />
     </div>
   );
 }
