@@ -155,8 +155,9 @@ const Recovery = (() => {
     if (!why.length) why.push(score === null ? (load ? 'Deine Belastung ist im Rahmen.' : 'Trag deinen Schlaf ein, dann wird die Empfehlung genauer.') : 'Schlaf und Belastung passen.');
     const done = tss >= 40;
 
-    const head = done ? 'Training für heute erledigt.' : mode === 'rest' ? 'Heute lieber nicht fahren.' : mode === 'easy' ? 'Heute nur locker.' : next && next.hard ? 'Heute passt eine harte Einheit.' : 'Heute kannst du trainieren.';
-    const kind = done ? 'good' : { rest: 'bad', easy: 'warn', go: 'good' }[mode];
+    const head = done ? (mode === 'go' ? 'Training für heute erledigt.' : 'Training erledigt. Jetzt gut erholen.') : mode === 'rest' ? 'Heute lieber nicht fahren.' : mode === 'easy' ? 'Heute nur locker.' : next && next.hard ? 'Heute passt eine harte Einheit.' : 'Heute kannst du trainieren.';
+    // Erledigt, aber der Körper ist noch nicht erholt: kein grünes Häkchen, sondern Hinweis zur Erholung
+    const kind = done ? (mode === 'go' ? 'good' : 'warn') : { rest: 'bad', easy: 'warn', go: 'good' }[mode];
     return { ...r, mode, done, kind, head, why: why.slice(0, 2), rides: done ? [] : rides(snap, day, mode, next), tips: tips(snap, log, r, { mode, done, next, tss, yest }), next, trend: trend(snap) };
   }
 
