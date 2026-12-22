@@ -23,6 +23,14 @@ export async function readCode(text) {
   return raw;
 }
 
+/** Neuer Code für jemanden ohne PC (Leas Sport-Coach): 128 Bit Zufall + 2 Prüfzeichen, gleiches Format wie vom PC */
+export async function newCode() {
+  const raw = crypto.getRandomValues(new Uint8Array(16));
+  const bits = [...raw].map((b) => b.toString(2).padStart(8, '0')).join('') + '00';
+  const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', raw));
+  return prettyCode(bits.match(/.{5}/g).map((x) => ABC[parseInt(x, 2)]).join('') + ABC[sum[0] & 31] + ABC[sum[1] & 31]);
+}
+
 /** Nicht auslesbarer Schlüssel (extractable: false) */
 export async function keyFrom(code, uid) {
   const base = await crypto.subtle.importKey('raw', await readCode(code), 'HKDF', false, ['deriveKey']);

@@ -8,8 +8,10 @@ import { keyFrom, seal, open } from './secret.js';
 import { today } from './dates.js';
 import Recovery from './recovery.js';
 
-const EMPTY = { status: 'none', uid: null, log: {}, snap: null, error: null }; // none | locked | ready
+const EMPTY = { status: 'none', uid: null, log: {}, snap: null, error: null, checked: false }; // none | locked | ready; checked = schon nachgesehen
 const DAYS = 130;
+const MINE = 'name.eq.sport,name.like."sleep:*"'; // nur Zeilen vom PC und Schlaf, nicht Leas Coach (coach…)
+
 let P = EMPTY;
 let key = null;
 let run = null;
@@ -42,10 +44,12 @@ function db(mode, fn) {
 const loadKey = (uid) => db('readonly', (s) => s.get(uid));
 const keepKey = (uid, k) => db('readwrite', (s) => s.put(k, uid));
 const dropKey = (uid) => db('readwrite', (s) => s.delete(uid));
+/** Für Leas Coach: eigener Eintrag im selben Schlüsselspeicher */
+export const keys = { load: loadKey, keep: keepKey, drop: dropKey };
 
 // ---------- Laden ----------
 async function read(uid) {
-  const { data: head, error } = await supabase.from('hh_private').select('name').eq('user_id', uid).order('name', { ascending: false }).limit(1);
+  const { data: head, error } = await supabase.from('hh_private').select('name').eq('user_id', uid).or(MINE).order('name', { ascending: false }).limit(1);
   if (P.uid !== uid) return;
   if (error) {
     // Tabelle gibt es noch nicht: Bereich bleibt einfach unsichtbar
@@ -82,7 +86,7 @@ async function read(uid) {
 export async function loadSport(uid = P.uid) {
   if (!uid || P.demo) return;
   if (uid !== P.uid) { key = null; run = null; set({ ...EMPTY, uid }); }
-  run ||= read(uid).catch((e) => { if (P.uid === uid) set({ error: message(e) }); }).finally(() => { run = null; });
+  run ||= read(uid).catch((e) => { if (P.uid === uid) set({ error: message(e) }); }).finally(() => { run = null; if (P.uid === uid && !P.checked) set({ checked: true }); });
   return run;
 }
 
@@ -90,7 +94,7 @@ export async function loadSport(uid = P.uid) {
 export async function unlock(code) {
   if (P.demo) return set({ status: 'ready' });
   const uid = P.uid, k = await keyFrom(code, uid);
-  const { data, error } = await supabase.from('hh_private').select('name,data').eq('user_id', uid).order('name', { ascending: false }).limit(1);
+  const { data, error } = await supabase.from('hh_private').select('name,data').eq('user_id', uid).or(MINE).order('name', { ascending: false }).limit(1);
   if (error) throw new Error(message(error));
   if (!data.length) throw new Error('Am PC ist Sport gerade nicht eingeschaltet.');
   try { await open(k, uid, data[0].name, data[0].data); } catch { throw new Error('Dieser Code gehört nicht zu deinem Konto oder ist veraltet. Schau am PC unter Sport nach.'); }
@@ -134,6 +138,7 @@ export const removeSleep = (day) => write({ day, at: Date.now(), gone: true });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') loadSport(); });
 
 // Nur für die Entwicklung
+export function sportNoneDemo() { if (import.meta.env.DEV) set({ demo: true, uid: 'u-l', status: 'none', checked: true }); }
 export function startSportDemo(snap, log, locked) {
   if (!import.meta.env.DEV) return;
   set({ demo: true, uid: 'u-v', status: locked ? 'locked' : 'ready', snap, log, error: null });

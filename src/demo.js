@@ -1,11 +1,13 @@
 // Beispieldaten für Screenshots in der Entwicklung (nur mit ?demo im Entwicklungsserver)
 import { startDemo } from './lib/store.js';
-import { startSportDemo } from './lib/sport.js';
+import { startSportDemo, sportNoneDemo } from './lib/sport.js';
+import { startCoachDemo } from './lib/coachdata.js';
+import Demo from './coachdemo.js';
 import { today, addDays } from './lib/dates.js';
 
 export function run() {
   const t = today(), H = 'h0000000-0000-4000-8000-000000000001';
-  const V = 'm-v', L = 'm-l', uid = 'u-v';
+  const V = 'm-v', L = 'm-l', lea = location.search.includes('lea'), uid = lea ? 'u-l' : 'u-v';
   const ts = new Date().toISOString();
   const base = { household_id: H, created_at: ts, updated_at: ts, deleted_at: null };
   const task = (id, title, area, min, every, member, due, kind = 'rotate') => ({ ...base, id, title, area, duration_min: min, repeat_kind: 'flex', every_days: every, assign_kind: kind, member_id: member, next_due: addDays(t, due), paused: false, auto_plan: true, weekdays: null, every_weeks: 1 });
@@ -54,7 +56,8 @@ export function run() {
     }),
     hh_invites: [],
   }, uid);
-  if (!location.search.includes('lea')) sport(t);
+  if (!lea) sport(t);
+  else { sportNoneDemo(); const { st, log } = Demo.build('dez'); startCoachDemo(st, log); }
 }
 
 // Erfundene Werte: Training und Schlaf

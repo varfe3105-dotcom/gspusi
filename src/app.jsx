@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { supabase } from './lib/supabase.js';
-import { useStore, loadHousehold, stop, alive, refresh } from './lib/store.js';
+import { useStore, loadHousehold, stop, alive, refresh, me } from './lib/store.js';
 import { Login, Mfa, Setup } from './screens/Auth.jsx';
 import { Heute } from './screens/Heute.jsx';
 import { Plan } from './screens/Plan.jsx';
@@ -14,6 +14,8 @@ import { splitShopping } from './lib/lists.js';
 import { Sport } from './screens/Sport.jsx';
 import { SleepSheet } from './parts/SleepSheet.jsx';
 import { useSport, loadSport, closeSport, forgetSport } from './lib/sport.js';
+import { Coach } from './screens/Coach.jsx';
+import { useCoach, loadCoach, closeCoach, forgetCoach, setCalendar } from './lib/coachdata.js';
 import { Settings } from './parts/Settings.jsx';
 import { Icon, ToastHost } from './parts/ui.jsx';
 import { today } from './lib/dates.js';
@@ -33,7 +35,7 @@ export function App() {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
     const { data } = supabase.auth.onAuthStateChange((ev, sess) => {
       setSession(sess);
-      if (ev === 'SIGNED_OUT') { stop(); closeSport(); setAal(null); }
+      if (ev === 'SIGNED_OUT') { stop(); closeSport(); closeCoach(); setAal(null); }
     });
     return () => data.subscription.unsubscribe();
   }, []);
@@ -57,12 +59,18 @@ const Splash = () => <main class="auth"><img src="icons/app-icon.svg" alt="Gspus
 const ErrorView = ({ text }) => (
   <main class="auth"><div class="auth-card"><h1>Hoppla</h1><p class="auth-sub">{text}</p>
     <button class="btn" onClick={() => location.reload()}>Nochmal versuchen</button>
-    <button class="link center" onClick={async () => { await forgetSport(); supabase.auth.signOut(); }}>Abmelden</button></div></main>
+    <button class="link center" onClick={async () => { await forgetSport(); await forgetCoach(); supabase.auth.signOut(); }}>Abmelden</button></div></main>
 );
 
 function Shell({ s }) {
   const sport = useSport();
-  const tabs = sport.status === 'none' ? SCREENS : [...SCREENS, ['sport', 'Sport', 'sport']]; // nur für die Person mit eigenen Sportdaten
+  const coach = useCoach();
+  // Sport-Tab: wer PC-Sportdaten hat (Vincent), bekommt seinen Bereich; alle anderen (Lea) den Coach
+  const showCoach = sport.checked && sport.status === 'none' && coach.status !== 'off';
+  const tabs = sport.status !== 'none' ? [...SCREENS, ['sport', 'Sport', 'sport']] : showCoach ? [...SCREENS, ['coach', 'Sport', 'sport']] : SCREENS;
+  useEffect(() => { if (sport.checked && sport.status === 'none') loadCoach(s.uid); }, [sport.checked, sport.status, s.uid]);
+  const mine = me(s);
+  useEffect(() => { if (mine) setCalendar(s.rows, mine.id); }, [s.rows, mine?.id]);
   const [want, setCur] = useState(location.hash.slice(1));
   const cur = tabs.some(([k]) => k === want) ? want : 'heute';
   const [sleep, setSleep] = useState(null); // Tag
@@ -117,6 +125,7 @@ function Shell({ s }) {
           <Einkauf {...p} active={cur === 'einkauf'} />
           <Kalender {...p} active={cur === 'kalender'} />
           {sport.status !== 'none' && <Sport {...p} active={cur === 'sport'} />}
+          {showCoach && <Coach {...p} active={cur === 'coach'} />}
         </main>
       </div>
       <nav class="tabbar" aria-label="Bereiche">
@@ -126,7 +135,7 @@ function Shell({ s }) {
           </button>
         ))}
       </nav>
-      {cur !== 'sport' && <button class="fab" onClick={() => p.newItem(cur === 'kalender' ? 'once' : 'rec')} aria-label="Neue Aufgabe"><Icon n="plus" /></button>}
+      {cur !== 'sport' && cur !== 'coach' && <button class="fab" onClick={() => p.newItem(cur === 'kalender' ? 'once' : 'rec')} aria-label="Neue Aufgabe"><Icon n="plus" /></button>}
       {cur === 'sport' && sport.status === 'ready' && <button class="fab" onClick={() => p.openSleep()} aria-label="Schlaf eintragen"><Icon n="moon" /></button>}
       <SleepSheet day={sleep} onClose={() => setSleep(null)} />
       <TaskSheet open={!!sheet} edit={sheet?.edit} kind={sheet?.kind} date={sheet?.date} onClose={() => setSheet(null)} />
